@@ -25,32 +25,35 @@ duplicate it here.
   toolchain is missing and the run is not validating the ledger (see the
   parity-tooling notes).
 
+- **Dependency refresh (2026-11-28):** `shard.lock` now resolves `bubbletea`
+  `2.1.2+2755d8d` locally; the goldens did not change and `make test` passes.
+
 - **Next up** (ordered; start at the top):
-  1. **`ready` Refresh `bubbletea` to `2.1.2` (`33f4e3b`).** CI resolves
-     `branch: main` on every run, installed `2.1.2 at 33f4e3b` on the last green
-     run (checked 2026-11-28), and passed the goldens; the local `shard.lock`
-     still names `2.1.0+git.commit.a1f8c46`. Run `make update`, confirm the
-     goldens do not change (they should not), then update the commit references
-     in this plan.
-     Exit: local `lib/bubbletea` at `33f4e3b`, gates green, plan updated.
-  2. **`ready` Bump `vendor/x` to `0c8f306`.** Upstream `main` is 2 commits past
+  1. **`ready` Bump `vendor/x` to `0c8f306`.** Upstream `main` is 2 commits past
      the pinned `8aab43e` (checked 2026-11-28), and
      `git -C vendor/x diff --stat 8aab43e 0c8f306 -- exp/teatest` is empty. Run
      the bump procedure below. Exit: submodule, manifests, and baseline notes
      updated; `make inventory` green.
-  3. **`decision` Cut a release.** `shard.yml` and `Teatest::VERSION` are
+  2. **`decision` Cut a release.** `shard.yml` and `Teatest::VERSION` are
      `0.8.0`, the only tag is `v0.8.0`, and `CHANGELOG.md` stops at `0.2.0`
      while `[Unreleased]` holds everything since. Decide the next version and
      whether to backfill 0.3–0.8 from `git log` up to `v0.8.0` (do not invent
      entries), then bump, tag, and confirm CI on the tag.
-  4. **`ready` Add a scheduled dependency-drift workflow.** Dependencies float
+  3. **`ready` Add a scheduled dependency-drift workflow.** Dependencies float
      and `bubbletea` tracks `main`, so a weekly `cron` plus `workflow_dispatch`
      job running `shards update` and the gates would catch upstream drift before
      a PR does. Exit: workflow green on both triggers.
-  5. **`ready` Resolve the orphan `TestRequireEqualOutputUpdate.golden`.**
+  4. **`ready` Resolve the orphan `TestRequireEqualOutputUpdate.golden`.**
      Nothing references it and upstream v2 has no such test; either add a spec
-     for `require_equal_output`'s update path or delete the fixture.
-  6. **`periodic` Re-check vendor drift** after item 2 lands; repeat the bump
+     for `require_equal_output`'s update path or delete the fixture. `golden`
+     `0.3.1` can now prove it is unreferenced (see [Golden shard
+     capabilities](#golden-shard-capabilities-031-2026-11-28)): set
+     `Golden.dir = "spec/testdata"` in `spec/spec_helper.cr` so the shard's
+     exit hook sees the fixtures, then run `GOLDEN_UNREFERENCED=warn crystal
+     spec` and the hook prints the orphan; `Golden.status("spec/testdata")`
+     counts it. Use `warn`, not `auto`/`delete`, which would remove the fixture
+     locally.
+  5. **`periodic` Re-check vendor drift** after item 1 lands; repeat the bump
      procedure whenever upstream `main` moves.
 
 - **Status by area:**
@@ -63,8 +66,8 @@ duplicate it here.
     painted ping frames (see
     [Deterministic `send_spec`](#deterministic-send_spec-2026-11-28)).
   - Golden fixtures: query-free, environment-pinned captures, accepted against
-    `bubbletea` `2.1.0` (`a1f8c46`) locally and verified by CI with `2.1.2`
-    (`33f4e3b`); item 1 above closes that gap.
+    `bubbletea` `2.1.0` (`a1f8c46`) and unchanged under `2.1.2` (`2755d8d`
+    locally, `33f4e3b` in CI); `make test` passes with the installed `2.1.2`.
   - Determinism: Go and Crystal captures are byte-identical across five
     environments (`env -i`, `TERM=dumb`, `TERM=xterm-256color`,
     `+TERM_PROGRAM=WezTerm`, `+TERM_PROGRAM=Apple_Terminal`); Go 215 bytes,
@@ -78,8 +81,12 @@ duplicate it here.
   - Version: `Teatest::VERSION` matches `shard.yml` (`0.8.0`); a spec fails on
     drift.
   - Snapshot review helpers (`show_snapshot`, `test_and_review!`, `review!`):
-    Crystal-only extension; both return pending `*.golden.new` paths and
-    `test_and_review!` raises on spec failure.
+    Crystal-only extension on `dsisnero/golden` `0.3.1`; both review helpers
+    return pending `*.golden.new` paths and `test_and_review!` raises on spec
+    failure. The shard's interactive review TUI/CLI needs its `bubbles`
+    development dependency, which teatest does not pull, so `review!` stays a
+    non-interactive lister (see [Golden shard
+    capabilities](#golden-shard-capabilities-031-2026-11-28)).
   - Dependency policy: **floating** (decision below). `shard.lock` stays
     gitignored; `bubbletea` pins `branch: main`, other shards resolve their
     newest release tag. Re-accept rendering fixtures in the bump commit.
@@ -118,9 +125,18 @@ duplicate it here.
     before quitting; do not reintroduce a fixed sleep.
   - `.golden.new` (pending review) and `*.golden.meta` (golden metadata) are
     artifacts, not fixtures; never commit them.
+  - `Golden.settings.dir` defaults to `testdata`, but every teatest assertion
+    passes `spec/testdata` explicitly. `Golden.init`'s end-of-run reporter and
+    the unreferenced-snapshot policy use `settings.dir`, so they see nothing
+    for this repo unless `Golden.dir` is set or the dir is passed explicitly.
+  - `Golden.init` (from `spec/spec_helper.cr`) installs an advisory
+    `Spec.after_suite` reporter; it never changes the exit status and is
+    silenced with `GOLDEN_REPORT_PENDING=0`. Never set
+    `GOLDEN_UNREFERENCED=auto` here: `auto` resolves to `delete` outside CI and
+    would remove fixtures; use `warn` or `Golden.unreferenced_snapshots`.
 
 - **Last feature commit:** `6cb5f8e` (`feat(teatest): wait for captured output
-  without consuming it`); docs tail `e83d94b`; before that `1bf4e6c` (vendor
+  without consuming it`); docs tail `e9e7ba8`; before that `1bf4e6c` (vendor
   bump), `cd2227f` (tree-sitter ledger), `c719250` (CI runtime), `2ba58d7`
   (determinism).
 
@@ -246,6 +262,51 @@ quitting. It now waits on the captured buffer instead:
   needed no change; it already captured the fully painted frames.
 - The fixed sleep is gone, so the spec is timing-independent and faster.
 
+## Golden shard capabilities (0.3.1, 2026-11-28)
+
+`dsisnero/golden` `0.3.1` (the version `shard.lock` resolves) added several
+snapshot-workflow features. The port uses only the assertion path, so this
+records what is available and what stays deliberately unused.
+
+Used as-is:
+
+- `Golden.init` now installs an advisory end-of-run reporter
+  (`Spec.after_suite`) that prints pending snapshots. It never changes the exit
+  status; `GOLDEN_REPORT_PENDING=0` disables it. It uses `Golden.settings.dir`,
+  which is not `spec/testdata` here (see the gotcha above).
+- `.golden.meta` sidecars can carry `source_file`, `expression`, `description`,
+  `info`, and `input_file`, and `Golden.require_equal` accepts the same
+  keywords. `Teatest.require_equal_output` still passes only the test name to
+  match Go, so the generated sidecars stay minimal (`name`, `created_at`,
+  `line`); they are gitignored anyway.
+- Unreferenced detection (`Golden.unreferenced_snapshots`, `Golden.status`,
+  `Golden.handle_unreferenced_snapshots!`, `GOLDEN_UNREFERENCED`) replaces
+  ad-hoc orphan hunting. The policy defaults to `ignore`, so nothing is deleted
+  implicitly; `warn` is the safe audit mode for this repo.
+- Settings are bound per fiber (insta's thread-local equivalent), so a
+  `Golden.with_settings` block only affects assertions made in that fiber and
+  does not leak into the program fibers a test model spawns.
+- `GOLDEN_DIFF_TOOL`/`INSTA_DIFF_TOOL` can render mismatches with `delta` or
+  `difftastic`; the `similar` unified diff remains the default and fallback.
+
+Deliberately unused:
+
+- `strip_ansi_escape_codes` and `sort_maps` normalize output. Teatest asserts
+  exact renderer bytes, so enabling them would hide the Go/Crystal divergence
+  the fixtures exist to catch.
+- Inline snapshots, `allow_duplicates`, `snapshot_suffix`, and
+  `prepend_module_to_snapshot` target source-level assertion macros, not a
+  runtime test helper.
+- `GOLDEN_PENDING_DIR` can keep pending files out of `spec/testdata`; the
+  `.gitignore` already covers them and the review helpers report them next to
+  their fixtures, so the extra mapping is not worth the indirection.
+- The interactive `golden review` TUI and the `golden` CLI live in
+  `lib/golden/src/golden/review.cr` and `golden_cli.cr`, which require the
+  shard's `bubbles` development dependency. `require "golden"` does not load
+  them, so `Teatest.review!` remains a path lister. Adopting the TUI means
+  adding `bubbles` as a development dependency and delegating to
+  `Golden.review!`.
+
 ## Dependency policy decision (2026-11-24)
 
 `/shard.lock` stays gitignored: **dependencies remain floating**.
@@ -253,7 +314,7 @@ quitting. It now waits on the captured buffer instead:
 - Rationale: the port tracks unreleased Crystal shards (`bubbletea.cr`,
   `golden`, `ultraviolet`), so floating pulls fixes without ceremony; rendering
   fixture churn after `make update` is expected and is re-accepted in the bump
-  commit (as with `golden` 0.2.0 → 0.3.0).
+  commit (as with `golden` 0.2.0 → 0.3.1).
 - Consequences: `make install`/`make update` can change the byte stream, so
   never commit a fixture diff without naming the dependency change; CI has no
   lock to restore and reinstalls from scratch.
@@ -304,6 +365,10 @@ Completed migration (one reviewed change):
   `dsisnero/golden`, which exposes pending-snapshot review instead. The review
   helpers return pending `*.golden.new` paths, and `test_and_review!` raises on
   spec failure instead of returning an error sentinel.
+- `Teatest.test_and_review!`/`Teatest.review!` deliberately differ from
+  `Golden.test_and_review!`/`Golden.review!`: the shard versions launch the
+  review TUI and return action tuples, while the port runs the command and
+  returns pending paths so specs and automation need no TUI.
 - `Teatest.new_test_model` does not take a `testing.TB` equivalent: Crystal
   `Spec` failures are global, so errors are raised as exceptions.
 - `TestModel#send` accepts non-`Tea::Msg` values through `Tea.wrap`, mirroring
