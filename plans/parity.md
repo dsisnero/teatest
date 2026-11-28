@@ -7,96 +7,129 @@ duplicate it here.
 
 ## Where we are
 
-- **Current focus:** none — suite, ledger, parity gates, and CI are green, and
-  the last timing workaround is gone. The last feature replaced the `send_spec`
-  50ms settle with a deterministic output wait.
-- **Next up** (ordered; tags: `ready`, `decision`, `periodic`, `blocked`):
-  1. **`periodic` Check vendor drift.** `vendor/x` is pinned at `8aab43e`
-     (bumped 2026-11-25). On the next bump: `find .git -name '._*' -delete`
-     first if git complains about a non-monotonic index, then
-     `git -C vendor/x checkout <sha>`, `make parity-refresh`, compare
-     `plans/inventory/go_source_parity.tsv`/`go_test_parity.tsv`, and diff
-     `exp/teatest` between the two SHAs. Exit: refreshed manifests and a
-     recorded delta note (or a triage file if `exp/teatest` changed).
+- **Current focus:** none. `main` at `e83d94b` is clean, every gate is green, and
+  GitHub CI is green on the tip (`46185558050`). All six upstream tests are
+  ported; there is no open feature or known bug.
+
+- **Reset check (run first):**
+
+  ```bash
+  git status --short          # empty
+  make format && make lint    # pass
+  make test                   # 17 examples, 0 failures
+  make inventory              # 31 items, backend chiasmus-tree-sitter
+  ```
+
+  If the inventory output says `PARITY_DISCOVERY_BACKEND=regex`, the Chiasmus
+  toolchain is missing and the run is not validating the ledger (see the
+  parity-tooling notes).
+
+- **Next up** (ordered; start at the top):
+  1. **`ready` Refresh `bubbletea` to `2.1.2` (`33f4e3b`).** CI resolves
+     `branch: main` on every run, installed `2.1.2 at 33f4e3b` on the last green
+     run (checked 2026-11-28), and passed the goldens; the local `shard.lock` still names
+     `2.1.0+git.commit.a1f8c46`. Run `make update`, confirm the goldens do not
+     change (they should not), then update the commit references in this plan.
+     Exit: local `lib/bubbletea` at `33f4e3b`, gates green, plan updated.
+  2. **`ready` Bump `vendor/x` to `0c8f306`.** Upstream `main` is 2 commits past
+     the pinned `8aab43e` (checked 2026-11-28), and
+     `git -C vendor/x diff --stat 8aab43e 0c8f306 -- exp/teatest` is empty. Run
+     the bump procedure below. Exit: submodule, manifests, and baseline notes
+     updated; `make inventory` green.
+  3. **`decision` Cut a release.** `shard.yml` and `Teatest::VERSION` are
+     `0.8.0`, the only tag is `v0.8.0`, and `CHANGELOG.md` stops at `0.2.0`
+     while `[Unreleased]` holds everything since. Decide the next version and
+     whether to backfill 0.3–0.8 from `git log` up to `v0.8.0` (do not invent
+     entries), then bump, tag, and confirm CI on the tag.
+  4. **`ready` Add a scheduled dependency-drift workflow.** Dependencies float
+     and `bubbletea` tracks `main`, so a weekly `cron` plus `workflow_dispatch`
+     job running `shards update` and the gates would catch upstream drift before
+     a PR does. Exit: workflow green on both triggers.
+  5. **`ready` Resolve the orphan `TestRequireEqualOutputUpdate.golden`.**
+     Nothing references it and upstream v2 has no such test; either add a spec
+     for `require_equal_output`'s update path or delete the fixture.
+  6. **`periodic` Re-check vendor drift** after item 2 lands; repeat the bump
+     procedure whenever upstream `main` moves.
+
 - **Status by area:**
   - Core functions (`teatest.go`): 9/9 ported.
-  - `TestModel` + `SafeReadWriter` methods: 10/10 ported.
+  - `TestModel` + `SafeReadWriter` methods: 10/10 ported, plus the Crystal-only
+    `output_snapshot`/`wait_for_output` helpers.
   - Types and options (`TestOption`, `WaitForOption`, `FinalOpt`, structs):
     8/8 ported.
   - Test parity (6 upstream tests): 6/6 stable; `send_spec` waits for the
-    painted ping frames instead of sleeping (see
+    painted ping frames (see
     [Deterministic `send_spec`](#deterministic-send_spec-2026-11-28)).
-  - Golden fixtures: regenerated against `bubbletea` `main` (`a1f8c46`, which
-    reports `2.1.0+git.commit.a1f8c46`) with a pinned test-program environment;
-    no capability-query bytes.
-  - Determinism: Go and Crystal captures were compared under five environments
-    (`env -i`, `TERM=dumb`, `TERM=xterm-256color`, `+TERM_PROGRAM=WezTerm`,
-    `+TERM_PROGRAM=Apple_Terminal`). Each side was byte-identical across all
-    five (Go 215 bytes, Crystal 179 bytes); the remaining Go/Crystal difference
-    is renderer behavior only.
-  - Ledger: 31 symbols tracked with the tree-sitter vocabulary (`class`/
-    `function`/`interface`/`method`/`struct`/`type`), validated against Crystal
+  - Golden fixtures: query-free, environment-pinned captures, accepted against
+    `bubbletea` `2.1.0` (`a1f8c46`) locally and verified by CI with `2.1.2`
+    (`33f4e3b`); item 1 above closes that gap.
+  - Determinism: Go and Crystal captures are byte-identical across five
+    environments (`env -i`, `TERM=dumb`, `TERM=xterm-256color`,
+    `+TERM_PROGRAM=WezTerm`, `+TERM_PROGRAM=Apple_Terminal`); Go 215 bytes,
+    Crystal 179 bytes, remaining differences are renderer-only.
+  - Ledger: 31 symbols in the tree-sitter vocabulary, validated against Crystal
     discovery; three `alias` types (`FinalOpt`, `TestOption`, `WaitForOption`)
     keep file refs because the vocabulary has no `alias` kind.
-  - Vendored upstream: `vendor/x` at `8aab43e` (47 commits past `bb9a970`; 97
-    files changed overall, none under `exp/teatest`). Manifests regenerated with
-    the tree-sitter vocabulary; upstream `go test ./...` in `v2` passes.
-  - Version: `Teatest::VERSION` matches `shard.yml`/`v0.8.0`, and a spec fails on
+  - Vendored upstream: `vendor/x` at `8aab43e` (47 commits past `bb9a970`;
+    none under `exp/teatest`). Manifests regenerated with tree-sitter; upstream
+    `go test ./...` in `v2` passes.
+  - Version: `Teatest::VERSION` matches `shard.yml` (`0.8.0`); a spec fails on
     drift.
   - Snapshot review helpers (`show_snapshot`, `test_and_review!`, `review!`):
-    Crystal-only extension, divergence documented; both review helpers return
-    pending `*.golden.new` paths, and `test_and_review!` raises on spec failure.
+    Crystal-only extension; both return pending `*.golden.new` paths and
+    `test_and_review!` raises on spec failure.
   - Dependency policy: **floating** (decision below). `shard.lock` stays
-    gitignored, so `make update`/`make install` may bump `golden`/`bubbletea`
-    and invalidate rendering fixtures; treat that as expected churn and
-    re-accept fixtures in the bump commit.
+    gitignored; `bubbletea` pins `branch: main`, other shards resolve their
+    newest release tag. Re-accept rendering fixtures in the bump commit.
+
 - **Scoping notes / gotchas:**
   - The source root is `vendor/x/exp/teatest/v2`, not the parent directory:
     `vendor/x/exp/teatest/*.go` still holds the v1 files with the same names.
   - The curated ledger uses the `tree-sitter` discovery vocabulary
     (`class`/`function`/`interface`/`method`/`struct`/`type`), so the gate
     defaults to `PARITY_PARSER=tree-sitter` and needs the Chiasmus toolchain.
-    Confirm `PARITY_DISCOVERY_BACKEND=chiasmus-tree-sitter` in the output; a
-    `regex` backend means the run is not validating the ledger as written.
-  - Crystal `module` declarations are discovered as `interface` by the native
-    vocabulary (`src/teatest.cr::interface::Program`), and class methods carry
-    their scope (`src/teatest.cr::method::TestModel.send`).
-  - `shards install` resolves what `shard.yml` asks for: `bubbletea` now pins
-    `branch: main` explicitly, so installs take branch HEAD (`a1f8c46` today,
-    reported as `2.1.0+git.commit…`), while unversioned shards such as `golden`
-    resolve their newest release tag. `make update` refreshes `bubbletea` to the
-    current `main`; run it before accepting rendering changes.
-  - A stale `~/.cache/shards` clone can serve an older commit or another
-    branch; if `lib/` disagrees with a clean-room install, re-clone the cache
-    entry and reinstall.
-  - A previous local `lib/bubbletea` came from the
-    `codex/flush-initial-frame` branch and hid the divergence. Check
-    `git hash-object lib/bubbletea/src/tea.cr` against `main` before trusting a
-    local capture.
+    Confirm `PARITY_DISCOVERY_BACKEND=chiasmus-tree-sitter` in the output.
+  - Crystal `module` declarations are discovered as `interface`
+    (`src/teatest.cr::interface::Program`), and class methods carry their scope
+    (`src/teatest.cr::method::TestModel.send`).
+  - **Bump procedure** (vendor): `find .git -name '._*' -delete` if git reports
+    a non-monotonic index, `git -C vendor/x checkout <sha>`,
+    `make parity-refresh`, diff `exp/teatest` between the SHAs, run
+    `cd vendor/x/exp/teatest/v2 && go test ./...`, then update the ledger
+    `# baseline=` line and the revision references.
+  - **Bump procedure** (shards): `make update`, review any fixture diff, and
+    record the new commit in this plan. A stale `~/.cache/shards` clone can
+    serve older code; a previous `lib/bubbletea` came from the
+    `codex/flush-initial-frame` branch and hid a divergence, so check
+    `git hash-object lib/bubbletea/src/tea.cr` against `main` when a capture
+    looks wrong.
   - `Teatest.new_test_model` pins the test program's environment
     (`TERM=xterm-256color`, `TERM_PROGRAM=Apple_Terminal`) so Bubble Tea never
     emits `ESC[?2026$p ESC[?2027$p`. The pinned Go upstream
     (`bubbletea v2.0.0-rc.1`) has no such query, and emitting it made the byte
     stream scheduling-dependent. Override via `with_program_options` when a test
     needs real environment values.
-  - `bubbletea.cr`/`ultraviolet` still emit modify-other-keys mode
-    (`ESC[>4;2m`) and render diffs (`ESC[30C`) differently from the pinned Go
-    renderer; that is the documented byte-stream divergence, not a bug.
-  - `send_spec` waits on the capture (`wait_for_output`) for every painted
-    ping before quitting; do not reintroduce a fixed sleep.
+  - `bubbletea.cr`/`ultraviolet` emit modify-other-keys mode (`ESC[>4;2m`) and
+    render diffs (`ESC[30C`) differently from the pinned Go renderer; that is
+    the documented byte-stream divergence, not a bug.
+  - `send_spec` waits on the capture (`wait_for_output`) for every painted ping
+    before quitting; do not reintroduce a fixed sleep.
   - `.golden.new` (pending review) and `*.golden.meta` (golden metadata) are
     artifacts, not fixtures; never commit them.
+
 - **Last feature commit:** `6cb5f8e` (`feat(teatest): wait for captured output
-  without consuming it`); before that `1bf4e6c` (vendor bump), `cd2227f`
-  (tree-sitter ledger), `c719250` (CI runtime), `2ba58d7` (determinism)
+  without consuming it`); docs tail `e83d94b`; before that `1bf4e6c` (vendor
+  bump), `cd2227f` (tree-sitter ledger), `c719250` (CI runtime), `2ba58d7`
+  (determinism).
+
 - **Gates:** `make format` pass; `make lint` pass; `make test` 17 examples,
-  0 failures across repeated full-suite runs; `make inventory` pass (31 items
-  tracked, backend `chiasmus-tree-sitter`, Crystal symbols validated);
-  kind-vocabulary scan reports no drops; clean-room CI simulation pass
-  end-to-end; parity preflight `PARITY_SKILL_VERIFIED=1`; upstream
-  `go test ./...` in `v2` pass; GitHub `CI` runs `45567742970`, `45568077827`,
-  `45568476812`, `45570459526`, `45577329581`, `45578845668`, `46176431114`,
-  and `46177698126` success (the last covers the deterministic `send_spec`).
+  0 failures across repeated runs; `make inventory` pass (31 items, backend
+  `chiasmus-tree-sitter`); kind-vocabulary scan no drops; clean-room CI
+  simulation pass; parity preflight `PARITY_SKILL_VERIFIED=1`; upstream
+  `go test ./...` in `v2` pass; GitHub `CI` green on `45567742970`,
+  `45568077827`, `45568476812`, `45570459526`, `45577329581`, `45578845668`,
+  `46176431114`, `46177698126`, `46184748064`, `46184922757`, `46185143630`,
+  and `46185558050`.
 
 Keep this block accurate after every feature: the next session reads it first
 (see [AGENTS.md](../AGENTS.md) → **How to resume**).
