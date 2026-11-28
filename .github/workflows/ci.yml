@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    # Weekly floating-dependency drift check: the scheduled run refreshes
+    # shards before the gates, so upstream breakage surfaces here instead of
+    # in a PR (see plans/parity.md, dependency policy).
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -28,7 +33,12 @@ jobs:
           crystal: 1.22.3
 
       - name: Install shards
+        if: github.event_name != 'schedule'
         run: shards install
+
+      - name: Refresh floating shards (scheduled drift check)
+        if: github.event_name == 'schedule'
+        run: shards update
 
       - name: Check formatting
         run: make format

@@ -7,9 +7,10 @@ duplicate it here.
 
 ## Where we are
 
-- **Current focus:** none. The working tree is clean, every local gate passes,
-  and CI is green on the tip. All six upstream tests are ported; there is no
-  open feature or known bug.
+- **Current focus:** none. The working tree is clean and every local gate
+  passes. Local `main` is ahead of `origin/main` (golden docs, vendor bump,
+  drift workflow), so the last CI run predates the tip. All six upstream tests
+  are ported; there is no open feature or known bug.
 
 - **Reset check (run first):**
 
@@ -34,11 +35,7 @@ duplicate it here.
      while `[Unreleased]` holds everything since. Decide the next version and
      whether to backfill 0.3–0.8 from `git log` up to `v0.8.0` (do not invent
      entries), then bump, tag, and confirm CI on the tag.
-  2. **`ready` Add a scheduled dependency-drift workflow.** Dependencies float
-     and `bubbletea` tracks `main`, so a weekly `cron` plus `workflow_dispatch`
-     job running `shards update` and the gates would catch upstream drift before
-     a PR does. Exit: workflow green on both triggers.
-  3. **`ready` Resolve the orphan `TestRequireEqualOutputUpdate.golden`.**
+  2. **`ready` Resolve the orphan `TestRequireEqualOutputUpdate.golden`.**
      Nothing references it and upstream v2 has no such test; either add a spec
      for `require_equal_output`'s update path or delete the fixture. `golden`
      `0.3.1` can now prove it is unreferenced (see [Golden shard
@@ -48,7 +45,7 @@ duplicate it here.
      spec` and the hook prints the orphan; `Golden.status("spec/testdata")`
      counts it. Use `warn`, not `auto`/`delete`, which would remove the fixture
      locally.
-  4. **`periodic` Re-check vendor drift.** Repeat the bump procedure whenever
+  3. **`periodic` Re-check vendor drift.** Repeat the bump procedure whenever
      upstream `main` moves; the last bump was `0c8f306` (2026-11-28).
 
 - **Status by area:**
@@ -153,8 +150,8 @@ duplicate it here.
   `chiasmus-tree-sitter`); kind-vocabulary scan no drops; clean-room CI
   simulation pass; parity preflight `PARITY_SKILL_VERIFIED=1`; upstream
   `go test ./...` in `v2` passes outside the known `TestAppSendToOtherProgram`
-  flake; GitHub `CI` green on every push since `ff44b6b` (latest verified:
-  `46186181878`).
+  flake; GitHub `CI` green on every push through `46186181878`, but local
+  `main` is ahead of `origin/main`, so CI has not run on the latest commits.
 
 Keep this block accurate after every feature: the next session reads it first
 (see [AGENTS.md](../AGENTS.md) → **How to resume**).
@@ -228,6 +225,12 @@ v0.26 runtime (the Chiasmus Linux binary needs `libtree-sitter.so.0.26`, which
 Ubuntu does not ship), caches `~/.cache/chiasmus`, clones
 `dsisnero/crystal_forge` for `PARITY_SKILL_DIR`, and resolves the tree-sitter
 toolchain with `verify_skill_install.sh . go tree-sitter`.
+
+The workflow also runs weekly (`schedule`, Mondays 06:00 UTC) and on
+`workflow_dispatch`. Scheduled runs replace `shards install` with
+`shards update`, so floating shards resolve their current HEAD/tag and the same
+gates fail before a PR discovers the drift. The schedule reuses the job above
+instead of duplicating the parity setup.
 
 A clean-room clone (no lock, empty `lib/`) reproduces the gates locally with the
 same commands, and GitHub run `45568077827` (`df0483a`, 2m31s) passed all of
