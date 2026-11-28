@@ -47,7 +47,7 @@ Per-feature status and the current focus live in
 | `TestRequireEqualOutput` | `spec/teatest_spec.cr` | Ported | Wrapped as `Teatest.require_equal_output` |
 | `TestApp` | `spec/app_spec.cr` | Ported | Golden accepted (Crystal rendering) |
 | `TestAppInteractive` | `spec/app_spec.cr` | Ported | Output inspection, no golden |
-| `TestAppSendToOtherProgram` | `spec/send_spec.cr` | Ported | Golden accepted; 50ms render-tick settle |
+| `TestAppSendToOtherProgram` | `spec/send_spec.cr` | Ported | Golden accepted; waits for painted pings via `wait_for_output` |
 | `TestWaitForErrorReader` | `spec/teatest_spec.cr` | Ported | Error message parity |
 | `TestWaitForTimeout` | `spec/teatest_spec.cr` | Ported | Timeout message parity |
 | `TestWaitFinishedWithTimeoutFn` | `spec/teatest_spec.cr` | Ported | `Teatest::TB` shim |

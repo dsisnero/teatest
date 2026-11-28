@@ -40,11 +40,11 @@ make inventory
 ```
 
 Format, lint, and inventory must pass before changing anything. `make test`
-passes 10/10 runs; `spec/send_spec.cr` keeps both programs alive 50ms past a
-renderer tick so the startup capability-query flush cannot land on different
-sides of shutdown in the two captures. If a send-only failure reappears where
-the outputs differ solely in the position of `ESC[?2026$p ESC[?2027$p`, that
-settle was lost — see
+passes repeatedly (16 examples); `spec/send_spec.cr` waits on the captured
+output for every painted ping (`TestModel#wait_for_output`) instead of sleeping,
+so the two captures cannot land on different sides of a render. If a send-only
+failure reappears where the outputs differ solely in the position of
+`ESC[?2026$p ESC[?2027$p`, the test-program environment pin was lost — see
 [lib_issues/bubbletea.5.md](../lib_issues/bubbletea.5.md). Do not normalize the
 fixture to hide it.
 

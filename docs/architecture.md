@@ -35,6 +35,8 @@ teatest/
 
 - **`Teatest`**: Main test framework module
   - `TestModel`: Wrapper for Bubble Tea models under test
+  - `SafeReadWriter`: Lock-protected capture with a non-consuming `snapshot`
+  - `TestModel#wait_for_output`: Poll captured output without draining it
   - `Program`: Test program interface
   - `require_equal_output`: Golden file comparison
   - `show_snapshot`: Read golden snapshot content

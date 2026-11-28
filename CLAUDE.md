@@ -42,6 +42,8 @@ tm = Teatest.new_test_model(model, [Teatest.with_initial_term_size(80, 24)])
 tm.send(msg)
 tm.type("text")
 tm.output          # IO reader for current output
+tm.output_snapshot # Bytes captured so far, without consuming them
+tm.wait_for_output(->(b : Bytes) { String.new(b).includes?("done") })
 tm.final_output    # wait for completion, get full output
 tm.final_model     # wait for completion, get final model
 tm.wait_finished   # wait for program exit
