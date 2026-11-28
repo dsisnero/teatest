@@ -7,17 +7,18 @@ duplicate it here.
 
 ## Where we are
 
-- **Current focus:** none. `main` at `e83d94b` is clean, every gate is green, and
-  GitHub CI is green on the tip (`46185558050`). All six upstream tests are
-  ported; there is no open feature or known bug.
+- **Current focus:** none. The working tree is clean, every local gate passes,
+  and CI is green on the tip. All six upstream tests are ported; there is no
+  open feature or known bug.
 
 - **Reset check (run first):**
 
   ```bash
-  git status --short          # empty
-  make format && make lint    # pass
-  make test                   # 17 examples, 0 failures
-  make inventory              # 31 items, backend chiasmus-tree-sitter
+  find .git -name '._*' -delete   # only if git reports a non-monotonic index
+  git status --short              # empty
+  make format && make lint        # pass
+  make test                       # 17 examples, 0 failures
+  make inventory                  # 31 items, backend chiasmus-tree-sitter
   ```
 
   If the inventory output says `PARITY_DISCOVERY_BACKEND=regex`, the Chiasmus
@@ -27,9 +28,10 @@ duplicate it here.
 - **Next up** (ordered; start at the top):
   1. **`ready` Refresh `bubbletea` to `2.1.2` (`33f4e3b`).** CI resolves
      `branch: main` on every run, installed `2.1.2 at 33f4e3b` on the last green
-     run (checked 2026-11-28), and passed the goldens; the local `shard.lock` still names
-     `2.1.0+git.commit.a1f8c46`. Run `make update`, confirm the goldens do not
-     change (they should not), then update the commit references in this plan.
+     run (checked 2026-11-28), and passed the goldens; the local `shard.lock`
+     still names `2.1.0+git.commit.a1f8c46`. Run `make update`, confirm the
+     goldens do not change (they should not), then update the commit references
+     in this plan.
      Exit: local `lib/bubbletea` at `33f4e3b`, gates green, plan updated.
   2. **`ready` Bump `vendor/x` to `0c8f306`.** Upstream `main` is 2 commits past
      the pinned `8aab43e` (checked 2026-11-28), and
@@ -126,10 +128,8 @@ duplicate it here.
   0 failures across repeated runs; `make inventory` pass (31 items, backend
   `chiasmus-tree-sitter`); kind-vocabulary scan no drops; clean-room CI
   simulation pass; parity preflight `PARITY_SKILL_VERIFIED=1`; upstream
-  `go test ./...` in `v2` pass; GitHub `CI` green on `45567742970`,
-  `45568077827`, `45568476812`, `45570459526`, `45577329581`, `45578845668`,
-  `46176431114`, `46177698126`, `46184748064`, `46184922757`, `46185143630`,
-  and `46185558050`.
+  `go test ./...` in `v2` pass; GitHub `CI` green on every push since
+  `ff44b6b` (latest verified: `46186181878`).
 
 Keep this block accurate after every feature: the next session reads it first
 (see [AGENTS.md](../AGENTS.md) → **How to resume**).
