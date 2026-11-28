@@ -4,6 +4,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/dsisnero/teatest/actions/workflows/ci.yml"><img src="https://github.com/dsisnero/teatest/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
+
+<p align="center">
   <a href="docs/resuming.md">Resuming</a> &middot;
   <a href="docs/architecture.md">Architecture</a> &middot;
   <a href="docs/development.md">Development</a> &middot;
@@ -15,7 +19,7 @@
 
 ---
 
-Test helpers for Term2 programs. This is a Crystal port of the Go
+Test helpers for Bubble Tea programs. This is a Crystal port of the Go
 `x/exp/teatest/v2` package from
 [charmbracelet/x](https://github.com/charmbracelet/x). Current porting state
 lives in [plans/parity.md](plans/parity.md).
@@ -38,35 +42,33 @@ dependencies:
 
 ```crystal
 require "teatest"
-require "term2"
 
 class Counter
-  include Term2::Model
+  include Bubbletea::Model
 
   def initialize(@n : Int32 = 0)
   end
 
-  def init : Term2::Cmd
-    Term2::Cmds.none
+  def init : Bubbletea::Cmd?
+    nil
   end
 
-  def update(msg : Term2::Msg) : {Term2::Model, Term2::Cmd}
+  def update(msg : Tea::Msg)
     case msg
-    when Term2::KeyMsg
-      if msg.code == Ultraviolet::KeyEnter
-        return {self, nil}
-      end
+    when Tea::Key
+      @n += 1
     end
     {self, nil}
   end
 
-  def view : String
-    "count=#{@n}\n"
+  def view : Bubbletea::View
+    Bubbletea::View.new("count=#{@n}\n")
   end
 end
 
 tm = Teatest.new_test_model(Counter.new)
 Teatest.wait_for(tm.output, ->(b : Bytes) { String.new(b).includes?("count=") })
+tm.type("x")
 tm.quit
 ```
 
@@ -75,7 +77,7 @@ tm.quit
 - **Golden file testing**: Compare output with expected golden files
 - **Snapshot management**: Review and manage pending golden snapshots
 - **Async testing**: Wait for specific output patterns
-- **Term2 integration**: Test Bubble Tea applications
+- **Bubble Tea integration**: Test Bubble Tea applications
 - **Go parity**: Behavior matches upstream Go `x/exp/teatest/v2`
 - **ANSI handling**: Proper terminal escape sequence support
 

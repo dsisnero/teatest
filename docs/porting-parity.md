@@ -24,9 +24,9 @@ are **not** the source of truth; only `v2/` is.
 |----------------------|----------------|--------|-------|
 | `v2/teatest.go` | `src/teatest.cr` | Ported | Core API + golden wrappers |
 | `v2/teatest_test.go` | `spec/teatest_spec.cr` | Ported | WaitFor and timeout specs |
-| `v2/app_test.go` | `spec/app_spec.cr` | Ported | Golden-backed example pending review |
-| `v2/send_test.go` | `spec/send_spec.cr` | Ported | Golden-backed example pending review |
-| `v2/testdata/` | `spec/testdata/` | Copied | Golden files follow Crystal output |
+| `v2/app_test.go` | `spec/app_spec.cr` | Ported | Golden accepted (`TestApp.golden`) |
+| `v2/send_test.go` | `spec/send_spec.cr` | Ported | Golden accepted (`TestAppSendToOtherProgram.golden`) |
+| `v2/testdata/` | `spec/testdata/` | Regenerated | Query-free, environment-pinned captures in Crystal ordering |
 
 Per-feature status and the current focus live in
 [plans/parity.md](../plans/parity.md). Per-symbol status lives in
@@ -38,16 +38,16 @@ Per-feature status and the current focus live in
 - [x] Constants and types ported
 - [x] Error semantics matched
 - [x] Edge cases mirrored
-- [ ] Fixtures/goldens verified (two pending snapshots under review)
+- [x] Fixtures/goldens verified (accepted, query-free, environment-pinned)
 
 ## Test Parity
 
 | Upstream Test/Fixture | Crystal Spec | Status | Notes |
 |------------------------|--------------|--------|-------|
 | `TestRequireEqualOutput` | `spec/teatest_spec.cr` | Ported | Wrapped as `Teatest.require_equal_output` |
-| `TestApp` | `spec/app_spec.cr` | Ported | Golden snapshot pending review |
+| `TestApp` | `spec/app_spec.cr` | Ported | Golden accepted (Crystal rendering) |
 | `TestAppInteractive` | `spec/app_spec.cr` | Ported | Output inspection, no golden |
-| `TestAppSendToOtherProgram` | `spec/send_spec.cr` | Ported | Golden snapshot pending review |
+| `TestAppSendToOtherProgram` | `spec/send_spec.cr` | Ported | Golden accepted; 50ms render-tick settle |
 | `TestWaitForErrorReader` | `spec/teatest_spec.cr` | Ported | Error message parity |
 | `TestWaitForTimeout` | `spec/teatest_spec.cr` | Ported | Timeout message parity |
 | `TestWaitFinishedWithTimeoutFn` | `spec/teatest_spec.cr` | Ported | `Teatest::TB` shim |
@@ -56,18 +56,20 @@ Per-feature status and the current focus live in
 
 See [divergence.md](../divergence.md) for the full audit. Summary:
 
-- Crystal Bubble Tea/ultraviolet emits terminal capability queries
-  (`ESC[?2026$p`, `ESC[?2027$p`) and modify-other-keys mode (`ESC[>4;2m`);
-  golden files follow the Crystal byte stream.
+- Crystal Bubble Tea can emit terminal capability queries (`ESC[?2026$p`,
+  `ESC[?2027$p`); `Teatest.new_test_model` pins the test program's environment
+  so captures stay query-free, matching the pinned Go upstream. Remaining byte
+  differences are renderer behavior (`ESC[>4;2m`, cursor-forward tail updates).
 - Go `testing.TB` is replaced by the `Teatest::TB` shim and raised exceptions.
 - Crystal-only snapshot review helpers (`show_snapshot`, `test_and_review!`,
-  `review!`) sit on top of `dsisnero/golden`.
+  `review!`) sit on top of `dsisnero/golden`; the review helpers return pending
+  `*.golden.new` paths and `test_and_review!` raises when the specs fail.
 
 ## Verification Commands
 
 ```bash
-# Verify upstream Go tests pass
-cd vendor/x/exp/teatest && go test ./v2
+# Verify upstream Go tests pass (v2 is a separate module)
+cd vendor/x/exp/teatest/v2 && go test ./...
 
 # Crystal quality gates
 make format

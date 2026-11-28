@@ -31,7 +31,7 @@ crystal spec --update
 
 1. **Golden file tests**: Use `Teatest.require_equal_output` for output comparison
 2. **Async tests**: Use `Teatest.wait_for` for waiting on specific output
-3. **Test models**: Create simple Term2 models in test files or use fixtures
+3. **Test models**: Create simple Bubble Tea models in spec files or use fixtures
 
 Example test pattern:
 ```crystal
@@ -39,15 +39,18 @@ describe "Teatest" do
   it "compares output with golden file" do
     tm = Teatest.new_test_model(TestApp.new)
     Teatest.wait_for(tm.output, ->(b : Bytes) { String.new(b).includes?("expected") })
-    Teatest.require_equal_output(self, tm.output.to_slice)
     tm.quit
+
+    output = IO::Memory.new
+    IO.copy(tm.final_output, output)
+    Teatest.require_equal_output("TestApp", output.to_slice)
   end
 end
 ```
 
 ## Snapshot Management
 
-```bash
+```crystal
 # Show a golden snapshot
 Teatest.show_snapshot("spec/testdata/TestApp.golden")
 
