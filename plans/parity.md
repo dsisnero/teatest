@@ -41,6 +41,8 @@ duplicate it here.
   - Vendored upstream: `vendor/x` at `8aab43e` (47 commits past `bb9a970`; 97
     files changed overall, none under `exp/teatest`). Manifests regenerated with
     the tree-sitter vocabulary; upstream `go test ./...` in `v2` passes.
+  - Version: `Teatest::VERSION` matches `shard.yml`/`v0.8.0`, and a spec fails on
+    drift.
   - Snapshot review helpers (`show_snapshot`, `test_and_review!`, `review!`):
     Crystal-only extension, divergence documented; both review helpers return
     pending `*.golden.new` paths, and `test_and_review!` raises on spec failure.
@@ -87,7 +89,7 @@ duplicate it here.
 - **Last feature commit:** `6cb5f8e` (`feat(teatest): wait for captured output
   without consuming it`); before that `1bf4e6c` (vendor bump), `cd2227f`
   (tree-sitter ledger), `c719250` (CI runtime), `2ba58d7` (determinism)
-- **Gates:** `make format` pass; `make lint` pass; `make test` 16 examples,
+- **Gates:** `make format` pass; `make lint` pass; `make test` 17 examples,
   0 failures across repeated full-suite runs; `make inventory` pass (31 items
   tracked, backend `chiasmus-tree-sitter`, Crystal symbols validated);
   kind-vocabulary scan reports no drops; clean-room CI simulation pass

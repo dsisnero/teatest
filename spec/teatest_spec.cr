@@ -17,6 +17,11 @@ class ErrorReader < IO
 end
 
 describe Teatest do
+  it "exposes the same version as shard.yml" do
+    shard_version = YAML.parse(File.read("shard.yml"))["version"].as_s
+    Teatest::VERSION.should eq shard_version
+  end
+
   it "wait_for returns error on reader failure" do
     error = expect_raises(Exception) do
       Teatest.wait_for(ErrorReader.new, ->(_b : Bytes) { true }, [

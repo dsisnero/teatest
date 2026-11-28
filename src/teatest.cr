@@ -2,7 +2,7 @@ require "bubbletea"
 require "golden"
 
 module Teatest
-  VERSION = "0.1.0"
+  VERSION = "0.8.0"
 
   # Program defines the subset of the Bubble Tea program API we need for testing.
   module Program
