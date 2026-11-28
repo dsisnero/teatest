@@ -9,8 +9,8 @@ duplicate it here.
 
 - **Current focus:** none. The working tree is clean and every local gate
   passes. Local `main` is ahead of `origin/main` (golden docs, vendor bump,
-  drift workflow), so the last CI run predates the tip. All six upstream tests
-  are ported; there is no open feature or known bug.
+  drift workflow, orphan cleanup), so the last CI run predates the tip. All six
+  upstream tests are ported; there is no open feature or known bug.
 
 - **Reset check (run first):**
 
@@ -35,17 +35,7 @@ duplicate it here.
      while `[Unreleased]` holds everything since. Decide the next version and
      whether to backfill 0.3–0.8 from `git log` up to `v0.8.0` (do not invent
      entries), then bump, tag, and confirm CI on the tag.
-  2. **`ready` Resolve the orphan `TestRequireEqualOutputUpdate.golden`.**
-     Nothing references it and upstream v2 has no such test; either add a spec
-     for `require_equal_output`'s update path or delete the fixture. `golden`
-     `0.3.1` can now prove it is unreferenced (see [Golden shard
-     capabilities](#golden-shard-capabilities-031-2026-11-28)): set
-     `Golden.dir = "spec/testdata"` in `spec/spec_helper.cr` so the shard's
-     exit hook sees the fixtures, then run `GOLDEN_UNREFERENCED=warn crystal
-     spec` and the hook prints the orphan; `Golden.status("spec/testdata")`
-     counts it. Use `warn`, not `auto`/`delete`, which would remove the fixture
-     locally.
-  3. **`periodic` Re-check vendor drift.** Repeat the bump procedure whenever
+  2. **`periodic` Re-check vendor drift.** Repeat the bump procedure whenever
      upstream `main` moves; the last bump was `0c8f306` (2026-11-28).
 
 - **Status by area:**
@@ -187,6 +177,8 @@ Keep this block accurate after every feature: the next session reads it first
       (`spec/teatest_spec.cr` pending/empty/failing cases)
 - [x] Accept the reviewed `TestApp` golden and the current send fixture
 - [x] Keep `spec/testdata/` in sync with the accepted behavior
+- [x] Remove the orphan `TestRequireEqualOutputUpdate.golden` (a 4-byte
+      initial-commit leftover referenced by no spec or upstream test)
 
 ## Phase 4 — Parity ledger hygiene
 
@@ -313,7 +305,8 @@ Used as-is:
 - Unreferenced detection (`Golden.unreferenced_snapshots`, `Golden.status`,
   `Golden.handle_unreferenced_snapshots!`, `GOLDEN_UNREFERENCED`) replaces
   ad-hoc orphan hunting. The policy defaults to `ignore`, so nothing is deleted
-  implicitly; `warn` is the safe audit mode for this repo.
+  implicitly; `warn` is the safe audit mode for this repo. It identified and
+  retired the orphan `TestRequireEqualOutputUpdate.golden` on 2026-11-28.
 - Settings are bound per fiber (insta's thread-local equivalent), so a
   `Golden.with_settings` block only affects assertions made in that fiber and
   does not leak into the program fibers a test model spawns.
