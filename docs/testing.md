@@ -109,8 +109,11 @@ The gate forwards to the installed cross-language parity skill; see
 
 ## Coverage
 
-- **Coverage command**: Not currently configured (TODO: add simplecov)
-- **Coverage goal**: Aim for parity with upstream Go test coverage
-- **Golden file verification**: All golden files must match upstream Go behavior
+- **Coverage command**: not configured. Crystal can emit per-file coverage data
+  with `crystal spec --coverage`, but this repo has no summarizer wired up, and
+  the golden specs exercise the renderer through byte comparisons rather than
+  per-line coverage.
+- **Golden file verification**: all golden files must match upstream Go behavior
+  (modulo the documented renderer divergence)
 
 <!-- TODO: Add coverage configuration when available -->

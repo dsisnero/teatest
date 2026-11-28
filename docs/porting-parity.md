@@ -44,13 +44,16 @@ Per-feature status and the current focus live in
 
 | Upstream Test/Fixture | Crystal Spec | Status | Notes |
 |------------------------|--------------|--------|-------|
-| `TestRequireEqualOutput` | `spec/teatest_spec.cr` | Ported | Wrapped as `Teatest.require_equal_output` |
 | `TestApp` | `spec/app_spec.cr` | Ported | Golden accepted (Crystal rendering) |
 | `TestAppInteractive` | `spec/app_spec.cr` | Ported | Output inspection, no golden |
 | `TestAppSendToOtherProgram` | `spec/send_spec.cr` | Ported | Golden accepted; waits for painted pings via `wait_for_output` |
 | `TestWaitForErrorReader` | `spec/teatest_spec.cr` | Ported | Error message parity |
 | `TestWaitForTimeout` | `spec/teatest_spec.cr` | Ported | Timeout message parity |
 | `TestWaitFinishedWithTimeoutFn` | `spec/teatest_spec.cr` | Ported | `Teatest::TB` shim |
+
+`Teatest.require_equal_output` is not a standalone upstream test: Go calls
+`teatest.RequireEqualOutput` from inside `TestApp` and
+`TestAppSendToOtherProgram`, and both Crystal specs do the same.
 
 ## Known Deviations
 
