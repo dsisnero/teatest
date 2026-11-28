@@ -7,8 +7,8 @@
 
 Crystal port of Go `x/exp/teatest/v2` (Go) from
 [charmbracelet/x](https://github.com/charmbracelet/x), vendored at
-`vendor/x/exp/teatest/v2` (commit `8aab43e`, submodule describe
-`ansi/v0.11.10-1-g8aab43e`). Test helpers for Bubble Tea Crystal programs,
+`vendor/x/exp/teatest/v2` (commit `0c8f306`, submodule describe
+`ansi/v0.12.0`). Test helpers for Bubble Tea Crystal programs,
 including golden-output comparison.
 
 ## Commands
@@ -156,7 +156,7 @@ must be committed as **one** atomic commit before starting the next feature:
 ### Commit message
 
 Porting work starts with `port:` and a one-line feature name, then bullets for
-what changed, then the upstream revision (`charmbracelet/x 8aab43e`). Include
+what changed, then the upstream revision (`charmbracelet/x 0c8f306`). Include
 new/changed files, divergences, and gate results so a new session can resume
 from the commit alone. Non-porting maintenance keeps the repository convention
 `<type>(<scope>): <description>` (feat, fix, docs, refactor, test, chore,

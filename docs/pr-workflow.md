@@ -11,7 +11,7 @@ port: <feature>
 - divergences, if any
 - gates: make format, make lint, make test, make inventory
 
-charmbracelet/x 8aab43e
+charmbracelet/x 0c8f306
 ```
 
 Maintenance uses the repository convention

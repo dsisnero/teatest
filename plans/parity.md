@@ -29,21 +29,16 @@ duplicate it here.
   `2.1.2+2755d8d` locally; the goldens did not change and `make test` passes.
 
 - **Next up** (ordered; start at the top):
-  1. **`ready` Bump `vendor/x` to `0c8f306`.** Upstream `main` is 2 commits past
-     the pinned `8aab43e` (checked 2026-11-28), and
-     `git -C vendor/x diff --stat 8aab43e 0c8f306 -- exp/teatest` is empty. Run
-     the bump procedure below. Exit: submodule, manifests, and baseline notes
-     updated; `make inventory` green.
-  2. **`decision` Cut a release.** `shard.yml` and `Teatest::VERSION` are
+  1. **`decision` Cut a release.** `shard.yml` and `Teatest::VERSION` are
      `0.8.0`, the only tag is `v0.8.0`, and `CHANGELOG.md` stops at `0.2.0`
      while `[Unreleased]` holds everything since. Decide the next version and
      whether to backfill 0.3–0.8 from `git log` up to `v0.8.0` (do not invent
      entries), then bump, tag, and confirm CI on the tag.
-  3. **`ready` Add a scheduled dependency-drift workflow.** Dependencies float
+  2. **`ready` Add a scheduled dependency-drift workflow.** Dependencies float
      and `bubbletea` tracks `main`, so a weekly `cron` plus `workflow_dispatch`
      job running `shards update` and the gates would catch upstream drift before
      a PR does. Exit: workflow green on both triggers.
-  4. **`ready` Resolve the orphan `TestRequireEqualOutputUpdate.golden`.**
+  3. **`ready` Resolve the orphan `TestRequireEqualOutputUpdate.golden`.**
      Nothing references it and upstream v2 has no such test; either add a spec
      for `require_equal_output`'s update path or delete the fixture. `golden`
      `0.3.1` can now prove it is unreferenced (see [Golden shard
@@ -53,8 +48,8 @@ duplicate it here.
      spec` and the hook prints the orphan; `Golden.status("spec/testdata")`
      counts it. Use `warn`, not `auto`/`delete`, which would remove the fixture
      locally.
-  5. **`periodic` Re-check vendor drift** after item 1 lands; repeat the bump
-     procedure whenever upstream `main` moves.
+  4. **`periodic` Re-check vendor drift.** Repeat the bump procedure whenever
+     upstream `main` moves; the last bump was `0c8f306` (2026-11-28).
 
 - **Status by area:**
   - Core functions (`teatest.go`): 9/9 ported.
@@ -75,9 +70,11 @@ duplicate it here.
   - Ledger: 31 symbols in the tree-sitter vocabulary, validated against Crystal
     discovery; three `alias` types (`FinalOpt`, `TestOption`, `WaitForOption`)
     keep file refs because the vocabulary has no `alias` kind.
-  - Vendored upstream: `vendor/x` at `8aab43e` (47 commits past `bb9a970`;
-    none under `exp/teatest`). Manifests regenerated with tree-sitter; upstream
-    `go test ./...` in `v2` passes.
+  - Vendored upstream: `vendor/x` at `0c8f306` (`ansi/v0.12.0`; 2 commits past
+    `8aab43e`, none under `exp/teatest`). `make parity-refresh` rewrote nothing
+    (31 source declarations, 28 tests). Upstream `go test ./...` in `v2` has a
+    known `TestAppSendToOtherProgram` flake (see the gotcha); every other test
+    passes.
   - Version: `Teatest::VERSION` matches `shard.yml` (`0.8.0`); a spec fails on
     drift.
   - Snapshot review helpers (`show_snapshot`, `test_and_review!`, `review!`):
@@ -104,8 +101,19 @@ duplicate it here.
   - **Bump procedure** (vendor): `find .git -name '._*' -delete` if git reports
     a non-monotonic index, `git -C vendor/x checkout <sha>`,
     `make parity-refresh`, diff `exp/teatest` between the SHAs, run
-    `cd vendor/x/exp/teatest/v2 && go test ./...`, then update the ledger
-    `# baseline=` line and the revision references.
+    `cd vendor/x/exp/teatest/v2 && go test -count=1 -timeout 60s ./...`, then
+    update the ledger `# baseline=` line and the revision references.
+    `-count=1` matters: the Go test cache can serve a stale pass.
+  - Upstream `TestAppSendToOtherProgram` is racy in Go too (same race as
+    [lib_issues/bubbletea.5.md](../lib_issues/bubbletea.5.md)): it types `q`
+    right after the pings, so the final ping can be dropped before the renderer
+    paints it, and the test can hang past its own timeouts. At `0c8f306` it
+    failed 7/10 full-suite runs and 6/10 send-only runs (2026-11-28); at
+    `8aab43e` it passed only 2/5 bounded send-only runs, one failure hanging to
+    a 20s test timeout. The `exp/teatest` sources are identical at both SHAs,
+    so the flake predates the bump. Treat only failures outside that test as
+    bump regressions; the Crystal `send_spec` avoids the race with
+    `wait_for_output`.
   - **Bump procedure** (shards): `make update`, review any fixture diff, and
     record the new commit in this plan. A stale `~/.cache/shards` clone can
     serve older code; a previous `lib/bubbletea` came from the
@@ -136,7 +144,7 @@ duplicate it here.
     would remove fixtures; use `warn` or `Golden.unreferenced_snapshots`.
 
 - **Last feature commit:** `6cb5f8e` (`feat(teatest): wait for captured output
-  without consuming it`); docs tail `e9e7ba8`; before that `1bf4e6c` (vendor
+  without consuming it`); docs tail `0af8a46`; before that `1bf4e6c` (vendor
   bump), `cd2227f` (tree-sitter ledger), `c719250` (CI runtime), `2ba58d7`
   (determinism).
 
@@ -144,8 +152,9 @@ duplicate it here.
   0 failures across repeated runs; `make inventory` pass (31 items, backend
   `chiasmus-tree-sitter`); kind-vocabulary scan no drops; clean-room CI
   simulation pass; parity preflight `PARITY_SKILL_VERIFIED=1`; upstream
-  `go test ./...` in `v2` pass; GitHub `CI` green on every push since
-  `ff44b6b` (latest verified: `46186181878`).
+  `go test ./...` in `v2` passes outside the known `TestAppSendToOtherProgram`
+  flake; GitHub `CI` green on every push since `ff44b6b` (latest verified:
+  `46186181878`).
 
 Keep this block accurate after every feature: the next session reads it first
 (see [AGENTS.md](../AGENTS.md) → **How to resume**).
@@ -246,6 +255,25 @@ inside `new_test_model`, so captures are environment-independent.
   `CLAUDE.md` now carry the new revision.
 - `git` reported `non-monotonic index .../._pack-*.idx` on the submodule pack
   until `find .git -name '._*' -delete` (the documented external-volume fix).
+
+## Upstream bump — 0c8f306 (2026-11-28)
+
+`vendor/x` moved from `8aab43e` (`ansi/v0.11.10-1-g8aab43e`) to `0c8f306`
+(`ansi/v0.12.0`), the upstream `main` fetched on 2026-11-28.
+
+- The bump carries 2 commits and 2 files, both new ANSI program-resume protocol
+  work (`ansi/programresume.go`, `ansi/programresume_test.go`; 261 insertions).
+  `git -C vendor/x diff --stat 8aab43e 0c8f306 -- exp/teatest` is empty: no
+  teatest v2 source or test change, so no port work and no
+  `v<NN>_delta_triage.tsv` (zero-diff path).
+- `make parity-refresh` rewrote nothing: the source manifest still has 31
+  declarations, the test manifest 28 tests, and `make inventory` passes.
+- Ledger baseline comment, `divergence.md`, `docs/porting-parity.md`,
+  `docs/pr-workflow.md`, and `CLAUDE.md` carry the new revision.
+- `go test -count=1 -timeout 60s ./...` is flaky at both revisions:
+  `TestAppSendToOtherProgram` failed 7/10 full-suite runs at `0c8f306` and 3/5
+  bounded runs at `8aab43e` (one hanging to the timeout); see the gotcha. The
+  earlier "pass" was served from the Go test cache. No other test failed.
 
 ## Deterministic `send_spec` (2026-11-28)
 

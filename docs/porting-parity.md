@@ -1,6 +1,6 @@
 ---
 upstream_repo: "https://github.com/charmbracelet/x"
-pinned_revision: "8aab43ea2d8f7bd80d69a75fbdcf5f9aafe27477"
+pinned_revision: "0c8f306be07e121e5d95968dadc8c36fbe62ee9b"
 import_mode: "submodule"
 upstream_submodule_path: "vendor/x/exp/teatest/v2"
 ---
@@ -10,7 +10,7 @@ upstream_submodule_path: "vendor/x/exp/teatest/v2"
 ## Upstream Source of Truth
 
 - Repository: `https://github.com/charmbracelet/x`
-- Pinned revision: `8aab43e` (see `git submodule status vendor/x`)
+- Pinned revision: `0c8f306` (see `git submodule status vendor/x`)
 - Import mode: `submodule` (`.gitmodules` → `vendor/x`)
 - Upstream path: `vendor/x/exp/teatest/v2`
 - Module: `github.com/charmbracelet/x/exp/teatest/v2`
@@ -71,8 +71,11 @@ See [divergence.md](../divergence.md) for the full audit. Summary:
 ## Verification Commands
 
 ```bash
-# Verify upstream Go tests pass (v2 is a separate module)
-cd vendor/x/exp/teatest/v2 && go test ./...
+# Verify upstream Go tests (v2 is a separate module). -count=1 avoids a stale
+# cached pass; TestAppSendToOtherProgram is flaky upstream and can hang (see
+# the parity plan's gotcha), so rerun it before treating a failure as a
+# regression.
+cd vendor/x/exp/teatest/v2 && go test -count=1 -timeout 60s ./...
 
 # Crystal quality gates
 make format

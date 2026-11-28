@@ -3,7 +3,7 @@
 This file tracks parity status against the Go source-of-truth in:
 
 - upstream repo: `github.com/charmbracelet/x`
-- upstream commit: `8aab43ea2d8f7bd80d69a75fbdcf5f9aafe27477`
+- upstream commit: `0c8f306be07e121e5d95968dadc8c36fbe62ee9b`
 - `vendor/x/exp/teatest/v2/teatest.go`
 - `vendor/x/exp/teatest/v2/teatest_test.go`
 - `vendor/x/exp/teatest/v2/app_test.go`
