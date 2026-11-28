@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-11-28
+
 ### Added
 
 - `TestModel#wait_for_output` and `TestModel#output_snapshot` let specs wait for

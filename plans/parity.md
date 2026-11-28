@@ -7,10 +7,9 @@ duplicate it here.
 
 ## Where we are
 
-- **Current focus:** none. The working tree is clean and every local gate
-  passes. Local `main` is ahead of `origin/main` (golden docs, vendor bump,
-  drift workflow, orphan cleanup, docs refresh), so the last CI run predates the
-  tip. All six upstream tests are ported; there is no open feature or known bug.
+- **Current focus:** none. `0.8.1` is the current patch release; the tag is
+  `v0.8.1` and CI verifies the release commit. All six upstream tests are
+  ported; the only open work is the periodic vendor-drift check.
 
 - **Reset check (run first):**
 
@@ -30,13 +29,7 @@ duplicate it here.
   `2.1.2+2755d8d` locally; the goldens did not change and `make test` passes.
 
 - **Next up** (ordered; start at the top):
-  1. **`decision` Cut a release.** `shard.yml` and `Teatest::VERSION` are
-     `0.8.0` and the only tag is `v0.8.0`; `shard.yml` jumped `0.1.0` → `0.8.0`
-     at `af2948c`, so there are no `0.3`–`0.7` versions to backfill.
-     `CHANGELOG.md` has `0.1.0`, `0.2.0`, and a categorized `[Unreleased]`
-     covering everything since, plus an `0.8.0` section summarizing the tag.
-     Decide the next version, then bump, tag, and confirm CI on the tag.
-  2. **`periodic` Re-check vendor drift.** Repeat the bump procedure whenever
+  1. **`periodic` Re-check vendor drift.** Repeat the bump procedure whenever
      upstream `main` moves; the last bump was `0c8f306` (2026-11-28).
 
 - **Status by area:**
@@ -63,7 +56,7 @@ duplicate it here.
     (31 source declarations, 28 tests). Upstream `go test ./...` in `v2` has a
     known `TestAppSendToOtherProgram` flake (see the gotcha); every other test
     passes.
-  - Version: `Teatest::VERSION` matches `shard.yml` (`0.8.0`); a spec fails on
+  - Version: `Teatest::VERSION` matches `shard.yml` (`0.8.1`); a spec fails on
     drift.
   - Snapshot review helpers (`show_snapshot`, `test_and_review!`, `review!`):
     Crystal-only extension on `dsisnero/golden` `0.3.1`; both review helpers
@@ -135,7 +128,7 @@ duplicate it here.
     would remove fixtures; use `warn` or `Golden.unreferenced_snapshots`.
 
 - **Last feature commit:** `6cb5f8e` (`feat(teatest): wait for captured output
-  without consuming it`); docs tail `0af8a46`; before that `1bf4e6c` (vendor
+  without consuming it`); docs tail `22596d3`; before that `1bf4e6c` (vendor
   bump), `cd2227f` (tree-sitter ledger), `c719250` (CI runtime), `2ba58d7`
   (determinism).
 
@@ -144,8 +137,8 @@ duplicate it here.
   `chiasmus-tree-sitter`); kind-vocabulary scan no drops; clean-room CI
   simulation pass; parity preflight `PARITY_SKILL_VERIFIED=1`; upstream
   `go test ./...` in `v2` passes outside the known `TestAppSendToOtherProgram`
-  flake; GitHub `CI` green on every push through `46186181878`, but local
-  `main` is ahead of `origin/main`, so CI has not run on the latest commits.
+  flake; GitHub `CI` green on every push through `46186181878`; the `v0.8.1`
+  release push is the next run to verify.
 
 Keep this block accurate after every feature: the next session reads it first
 (see [AGENTS.md](../AGENTS.md) → **How to resume**).
@@ -357,6 +350,19 @@ Deliberately unused:
   and the CI table (weekly schedule). `docs/architecture.md` reflects the
   current tree and API, and `docs/resuming.md` uses `git status -sb` and the
   current example count.
+
+## Release 0.8.1 (2026-11-28)
+
+- Patch release: `shard.yml` and `Teatest::VERSION` moved from `0.8.0` to
+  `0.8.1`; tag `v0.8.1` points at the release commit. `CHANGELOG.md` moves the
+  categorized `[Unreleased]` entries under `[0.8.1]` and keeps an empty
+  `[Unreleased]` for the next change.
+- The release ships the work since `v0.8.0`: non-consuming waits, snapshot
+  review returns, deterministic fixtures, the golden 0.3.1 integration, the
+  vendor bumps to `8aab43e`/`0c8f306`, the weekly drift workflow, the orphan
+  fixture removal, and the README/docs refresh.
+- The version spec reads `shard.yml`; both version files must move together or
+  `make test` fails.
 
 ## Dependency policy decision (2026-11-24)
 
