@@ -9,8 +9,8 @@ duplicate it here.
 
 - **Current focus:** none. The working tree is clean and every local gate
   passes. Local `main` is ahead of `origin/main` (golden docs, vendor bump,
-  drift workflow, orphan cleanup), so the last CI run predates the tip. All six
-  upstream tests are ported; there is no open feature or known bug.
+  drift workflow, orphan cleanup, docs refresh), so the last CI run predates the
+  tip. All six upstream tests are ported; there is no open feature or known bug.
 
 - **Reset check (run first):**
 
@@ -31,10 +31,11 @@ duplicate it here.
 
 - **Next up** (ordered; start at the top):
   1. **`decision` Cut a release.** `shard.yml` and `Teatest::VERSION` are
-     `0.8.0`, the only tag is `v0.8.0`, and `CHANGELOG.md` stops at `0.2.0`
-     while `[Unreleased]` holds everything since. Decide the next version and
-     whether to backfill 0.3–0.8 from `git log` up to `v0.8.0` (do not invent
-     entries), then bump, tag, and confirm CI on the tag.
+     `0.8.0` and the only tag is `v0.8.0`; `shard.yml` jumped `0.1.0` → `0.8.0`
+     at `af2948c`, so there are no `0.3`–`0.7` versions to backfill.
+     `CHANGELOG.md` has `0.1.0`, `0.2.0`, and a categorized `[Unreleased]`
+     covering everything since, plus an `0.8.0` section summarizing the tag.
+     Decide the next version, then bump, tag, and confirm CI on the tag.
   2. **`periodic` Re-check vendor drift.** Repeat the bump procedure whenever
      upstream `main` moves; the last bump was `0c8f306` (2026-11-28).
 
@@ -74,6 +75,9 @@ duplicate it here.
   - Dependency policy: **floating** (decision below). `shard.lock` stays
     gitignored; `bubbletea` pins `branch: main`, other shards resolve their
     newest release tag. Re-accept rendering fixtures in the bump commit.
+  - Documentation: `README.md` carries the Bubble Tea usage guide;
+    `CHANGELOG.md` has a categorized `[Unreleased]`; `docs/` covers testing,
+    development, architecture, resuming, PR flow, and porting parity.
 
 - **Scoping notes / gotchas:**
   - The source root is `vendor/x/exp/teatest/v2`, not the parent directory:
@@ -330,6 +334,29 @@ Deliberately unused:
   them, so `Teatest.review!` remains a path lister. Adopting the TUI means
   adding `bubbles` as a development dependency and delegating to
   `Golden.review!`.
+
+## Documentation refresh (2026-11-28)
+
+- `README.md` now documents the Bubble Tea workflow end to end: a `Counter`
+  model, `spec/spec_helper.cr` with `Golden.init`, a complete spec using
+  `wait_for_output`/`type`/`wait_finished`/`final_output`/`final_model`, a wait
+  strategy table, options and API tables, and the golden workflow. The example
+  was compiled and run against a generated fixture before being written down.
+- The example waits for a newly added `press N` line on purpose: Bubble Tea
+  repaints by diffing, so a one-character change never appears as a fresh
+  `count: 1` substring in the capture.
+- `CHANGELOG.md` `[Unreleased]` is categorized (Added/Changed/Fixed/Removed/
+  Documentation) and covers everything since `0.2.0`, including the golden 0.3.1
+  integration, the scheduled CI run, the vendor bumps, and the orphan removal.
+  `shard.yml` jumped `0.1.0` → `0.8.0` at `af2948c`; there are no `0.3`–`0.7`
+  releases, and the changelog now has an `0.8.0` section plus the categorized
+  `[Unreleased]`.
+- `docs/testing.md` uses `GOLDEN_UPDATE=1` (not `crystal spec --update`), shows
+  the `Golden.init` requirement, prefers non-consuming waits, and documents the
+  golden audit commands. `docs/development.md` fixes the upstream test command
+  and the CI table (weekly schedule). `docs/architecture.md` reflects the
+  current tree and API, and `docs/resuming.md` uses `git status -sb` and the
+  current example count.
 
 ## Dependency policy decision (2026-11-24)
 

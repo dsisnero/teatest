@@ -23,12 +23,14 @@ known-good state.
 
 ```bash
 git log --oneline -10
-git status
+git status -sb
 ```
 
 The last commit should be the previous feature, committed atomically. If the
-tree is dirty, finish or stash before starting. Pending `spec/testdata/*.golden.new`
-files are review artifacts and are gitignored.
+tree is dirty, finish or stash before starting. `git status -sb` also shows
+whether local commits are ahead of `origin/main`; the **Where we are** block
+records the last CI-verified commit. Pending `spec/testdata/*.golden.new` files
+are review artifacts and are gitignored.
 
 ## 3. Confirm a clean baseline
 
@@ -40,7 +42,7 @@ make inventory
 ```
 
 Format, lint, and inventory must pass before changing anything. `make test`
-passes repeatedly (16 examples); `spec/send_spec.cr` waits on the captured
+passes repeatedly (17 examples); `spec/send_spec.cr` waits on the captured
 output for every painted ping (`TestModel#wait_for_output`) instead of sleeping,
 so the two captures cannot land on different sides of a render. If a send-only
 failure reappears where the outputs differ solely in the position of

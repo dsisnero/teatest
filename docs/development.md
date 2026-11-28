@@ -49,8 +49,10 @@
 
 5. **Verify upstream parity** (for porting work):
    ```bash
-   cd vendor/x/exp/teatest && go test ./v2
+   cd vendor/x/exp/teatest/v2 && go test -count=1 -timeout 60s ./...
    ```
+   `TestAppSendToOtherProgram` is flaky upstream and can hang; see the parity
+   plan before treating a failure as a regression.
 
 ## Available Commands
 
@@ -69,7 +71,9 @@
 
 - **Run specific test file**: `crystal spec spec/teatest_spec.cr`
 - **Regenerate golden files**: `GOLDEN_UPDATE=1 crystal spec`
-- **Check upstream Go tests**: `cd vendor/x/exp/teatest && go test ./v2 -v`
+- **Check upstream Go tests**: `cd vendor/x/exp/teatest/v2 && go test -count=1 -timeout 60s ./...`
+  (`TestAppSendToOtherProgram` is flaky upstream and can hang; see the parity
+  plan)
 - **Strict parity preflight**: `"$PARITY_SKILL_DIR/scripts/verify_skill_install.sh" . go tree-sitter`
 
 ## Continuous Integration
@@ -81,12 +85,16 @@ every push to `main` and every pull request:
 |------|---------|-------|
 | Checkout | `actions/checkout` with `submodules: recursive` | `vendor/x` is the upstream submodule |
 | Install Crystal | `crystal-lang/install-crystal` | pinned to the compiler that accepted the fixtures (1.22.3) |
-| Install shards | `shards install` | `bubbletea` tracks `main`; other shards float to their newest release tag |
+| Install shards | `shards install` (or `shards update` on a scheduled run) | `bubbletea` tracks `main`; other shards float to their newest release tag |
 | Format | `make format` | |
 | Lint | `crystal build lib/ameba/src/cli.cr -o bin/ameba`, then `PATH="$PWD/bin:$PATH" make lint` | ameba ships a `targets:` entry, not `executables:`, so `shards install` does not put it on `PATH` |
 | Test | `make test` | environment-independent: the test program env is pinned in `new_test_model` |
 | Tree-sitter runtime | build `tree-sitter` v0.26.13 into `~/.local/tree-sitter` (cached) | the Chiasmus Linux binary links `libtree-sitter.so.0.26`, which the Ubuntu image lacks |
 | Parity | clone `dsisnero/crystal_forge`, run `verify_skill_install.sh . go tree-sitter` (downloads/caches the Chiasmus toolchain), then `make inventory` | the gate forwards to that skill; it is not vendored here |
+
+A weekly `schedule` (Mondays 06:00 UTC) and `workflow_dispatch` reuse the same
+job. Scheduled runs call `shards update` first, so floating dependencies
+resolve their current HEAD/tag and the gates fail before a PR discovers drift.
 
 Golden captures do not depend on the host terminal. `Teatest.new_test_model`
 sets the program environment to `TERM=xterm-256color` plus

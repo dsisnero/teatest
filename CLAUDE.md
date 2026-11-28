@@ -60,6 +60,10 @@ Teatest.test_and_review!("crystal spec") # run specs, return pending snapshots
 Teatest.review!                        # return + print pending snapshots
 ```
 
+`require_equal_output` uses `dsisnero/golden`. Specs must call `Golden.init`
+(see `spec/spec_helper.cr`) for `GOLDEN_UPDATE=1` and the pending-snapshot
+reporter to work.
+
 ## Principles
 
 1. Upstream behavior is the source of truth; `vendor/x/exp/teatest/v2` wins

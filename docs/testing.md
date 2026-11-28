@@ -11,8 +11,8 @@ crystal spec
 # Run specific test file
 crystal spec spec/teatest_spec.cr
 
-# Run with update flag (regenerate golden files)
-crystal spec --update
+# Regenerate golden files (requires Golden.init in the spec helper)
+GOLDEN_UPDATE=1 crystal spec
 ```
 
 ## Test Conventions
@@ -29,21 +29,40 @@ crystal spec --update
 
 ## Writing Tests
 
+Every spec file starts from a helper that calls `Golden.init`; without it,
+`GOLDEN_UPDATE=1` and the pending-snapshot reporter are inert:
+
+```crystal
+# spec/spec_helper.cr
+require "spec"
+require "teatest"
+
+Golden.init
+```
+
 1. **Golden file tests**: Use `Teatest.require_equal_output` for output comparison
-2. **Async tests**: Use `Teatest.wait_for` for waiting on specific output
+2. **Async tests**: Prefer `tm.wait_for_output` when you also need the final
+   capture; use `Teatest.wait_for` when consuming the stream is fine
 3. **Test models**: Create simple Bubble Tea models in spec files or use fixtures
 
 Example test pattern:
+
 ```crystal
+require "./spec_helper"
+
 describe "Teatest" do
   it "compares output with golden file" do
     tm = Teatest.new_test_model(TestApp.new)
-    Teatest.wait_for(tm.output, ->(b : Bytes) { String.new(b).includes?("expected") })
-    tm.quit
+    begin
+      tm.wait_for_output(->(b : Bytes) { String.new(b).includes?("expected") })
+      tm.quit
 
-    output = IO::Memory.new
-    IO.copy(tm.final_output, output)
-    Teatest.require_equal_output("TestApp", output.to_slice)
+      output = IO::Memory.new
+      IO.copy(tm.final_output, output)
+      Teatest.require_equal_output("TestApp", output.to_slice)
+    ensure
+      tm.quit
+    end
   end
 end
 ```
@@ -70,20 +89,37 @@ pending = Teatest.review!
 | `review!(dir, io = STDERR)` | Return pending golden snapshot paths and print them to `io` |
 
 Both review helpers return the pending `*.golden.new` paths so callers can
-accept or reject them programmatically instead of parsing log output.
+accept or reject them programmatically instead of parsing log output. They rely
+on `Golden.init` in the spec helper. The interactive `golden review` TUI and
+CLI belong to the `golden` shard (its CLI needs that shard's `bubbles`
+development dependency), so teatest's helpers stay non-interactive.
 
 ## Updating Golden Files
 
 Set `GOLDEN_UPDATE=1` to regenerate golden files:
+
 ```bash
 GOLDEN_UPDATE=1 crystal spec
 ```
 
-On a mismatch the golden library writes a pending `*.golden.new` file next to
-the fixture and fails the example. Pending files are review artifacts: they are
-gitignored and must be accepted or rejected (see the snapshot workflow in
-[resuming.md](resuming.md)) rather than committed. Use `Golden.accept_all!` or
-`Golden.reject_all!` to manage pending snapshots.
+`Golden.init` must run (the spec helper does this); the shard reads the variable
+when it initializes. On a mismatch the golden library writes a pending
+`*.golden.new` file next to the fixture and fails the example. Pending files are
+review artifacts: they are gitignored and must be accepted or rejected (see the
+snapshot workflow in [resuming.md](resuming.md)) rather than committed. Use
+`Golden.accept_all!`, `Golden.reject_all!`, or `Teatest.review!` to manage them.
+
+To audit fixtures instead of accepting blindly:
+
+```crystal
+Golden.status("spec/testdata")              # snapshots, pending, metadata, orphans
+Golden.unreferenced_snapshots("spec/testdata")
+```
+
+Pass `spec/testdata` explicitly: `Golden.settings.dir` defaults to `testdata`,
+while teatest assertions use `spec/testdata`. Never enable
+`GOLDEN_UNREFERENCED=auto` here — `auto` deletes unreferenced fixtures outside
+CI. Use `warn` when you want the exit hook to report them.
 
 ## Waiting Without Consuming Output
 
