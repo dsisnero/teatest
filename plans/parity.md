@@ -7,9 +7,10 @@ duplicate it here.
 
 ## Where we are
 
-- **Current focus:** none. `0.8.1` is the current patch release; the tag is
-  `v0.8.1` and CI verifies the release commit. All six upstream tests are
-  ported; the only open work is the periodic vendor-drift check.
+- **Current focus:** none. `0.8.1` is the current patch release; tag `v0.8.1`
+  points at the release commit and CI is green on it (`46196886900`). All six
+  upstream tests are ported; the only open work is the periodic vendor-drift
+  check.
 
 - **Reset check (run first):**
 
@@ -137,8 +138,8 @@ duplicate it here.
   `chiasmus-tree-sitter`); kind-vocabulary scan no drops; clean-room CI
   simulation pass; parity preflight `PARITY_SKILL_VERIFIED=1`; upstream
   `go test ./...` in `v2` passes outside the known `TestAppSendToOtherProgram`
-  flake; GitHub `CI` green on every push through `46186181878`; the `v0.8.1`
-  release push is the next run to verify.
+  flake; GitHub `CI` green on the `v0.8.1` release push (`46196886900`,
+  2m51s); this plan follow-up is docs-only.
 
 Keep this block accurate after every feature: the next session reads it first
 (see [AGENTS.md](../AGENTS.md) → **How to resume**).
@@ -363,6 +364,8 @@ Deliberately unused:
   fixture removal, and the README/docs refresh.
 - The version spec reads `shard.yml`; both version files must move together or
   `make test` fails.
+- CI run `46196886900` passed format, lint, test, and parity on the release
+  commit (2m51s).
 
 ## Dependency policy decision (2026-11-24)
 
