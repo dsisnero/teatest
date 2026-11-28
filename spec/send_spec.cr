@@ -1,5 +1,10 @@
 require "./spec_helper"
 
+# Counts non-overlapping occurrences of `needle` in the captured bytes.
+def count_occurrences(bytes : Bytes, needle : String) : Int32
+  String.new(bytes).split(needle).size - 1
+end
+
 describe "Teatest send" do
   it "sends messages between programs" do
     m1 = ConnectedModel.new("m1")
@@ -14,11 +19,11 @@ describe "Teatest send" do
       tm1.type("pp")
       tm2.type("pppp")
 
-      # Let both programs reach a renderer tick before quitting. The specs
-      # compare the two captures byte-for-byte and against a golden that
-      # contains the painted ping frames; quitting immediately drops them and
-      # the comparison fails. See lib_issues/bubbletea.5.md for the history.
-      sleep 50.milliseconds
+      # Wait until both programs have painted every ping instead of sleeping a
+      # fixed interval. The captures are compared byte-for-byte and must both
+      # include the painted frames (see lib_issues/bubbletea.5.md).
+      tm1.wait_for_output(->(b : Bytes) { count_occurrences(b, "from m2") == 4 }, 2.seconds)
+      tm2.wait_for_output(->(b : Bytes) { count_occurrences(b, "from m1") == 2 }, 2.seconds)
 
       tm1.type("q")
       tm2.type("q")

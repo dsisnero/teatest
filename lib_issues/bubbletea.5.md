@@ -147,9 +147,10 @@ under five environments: `env -i`, `TERM=dumb`, `TERM=xterm-256color`,
   in `divergence.md` (modify-other-keys mode, `ESC[30C` tail update versus
   `.\r ESC[A ESC[J`, shutdown epilogue order), not environment effects.
 
-The 50ms settle in `spec/send_spec.cr` stays, but for a different reason: it
-keeps both programs alive long enough to paint the ping frames that the golden
-captures. Removing it fails 5/5 runs with an output mismatch (the captures have
-no ping frames), so it is load-bearing for the fixture rather than a race
-guard. The comment in the spec says so.
+The 50ms settle in `spec/send_spec.cr` stayed for a while because it kept both
+programs alive long enough to paint the ping frames that the golden captures
+(removing it then failed 5/5 runs with an output mismatch). It is gone now:
+`TestModel#wait_for_output` polls `output_snapshot` until both captures contain
+every ping, then the spec quits, so the fixture is painted deterministically
+without a timing workaround.
 

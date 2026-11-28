@@ -7,9 +7,9 @@ duplicate it here.
 
 ## Where we are
 
-- **Current focus:** none — suite, ledger, parity gates, and CI are green. Pick
-  the first item below. The last feature was the upstream bump to
-  `charmbracelet/x 8aab43e` (no teatest v2 changes in the range).
+- **Current focus:** none — suite, ledger, parity gates, and CI are green, and
+  the last timing workaround is gone. The last feature replaced the `send_spec`
+  50ms settle with a deterministic output wait.
 - **Next up** (ordered; tags: `ready`, `decision`, `periodic`, `blocked`):
   1. **`periodic` Check vendor drift.** `vendor/x` is pinned at `8aab43e`
      (bumped 2026-11-25). On the next bump: `find .git -name '._*' -delete`
@@ -18,19 +18,14 @@ duplicate it here.
      `plans/inventory/go_source_parity.tsv`/`go_test_parity.tsv`, and diff
      `exp/teatest` between the two SHAs. Exit: refreshed manifests and a
      recorded delta note (or a triage file if `exp/teatest` changed).
-  2. **`blocked` Remove the 50ms settle.** The query race is gone (the test
-     program no longer emits the capability query), but the settle still gives
-     both programs a renderer tick so the ping frames land in the capture;
-     removing it fails 5/5 with an output mismatch. Revisit only if the port
-     gains a deterministic "wait for first frame" primitive; otherwise keep it
-     and keep the comment accurate.
 - **Status by area:**
   - Core functions (`teatest.go`): 9/9 ported.
   - `TestModel` + `SafeReadWriter` methods: 10/10 ported.
   - Types and options (`TestOption`, `WaitForOption`, `FinalOpt`, structs):
     8/8 ported.
-  - Test parity (6 upstream tests): 6/6 stable; `send_spec` keeps its 50ms
-    render-tick settle.
+  - Test parity (6 upstream tests): 6/6 stable; `send_spec` waits for the
+    painted ping frames instead of sleeping (see
+    [Deterministic `send_spec`](#deterministic-send_spec-2026-11-28)).
   - Golden fixtures: regenerated against `bubbletea` `main` (`a1f8c46`, which
     reports `2.1.0+git.commit.a1f8c46`) with a pinned test-program environment;
     no capability-query bytes.
@@ -85,9 +80,8 @@ duplicate it here.
   - `bubbletea.cr`/`ultraviolet` still emit modify-other-keys mode
     (`ESC[>4;2m`) and render diffs (`ESC[30C`) differently from the pinned Go
     renderer; that is the documented byte-stream divergence, not a bug.
-  - `send_spec` must keep both programs alive past a renderer tick (≥50ms)
-    before quitting, otherwise the ping frames never reach the capture and the
-    golden compare fails.
+  - `send_spec` waits on the capture (`wait_for_output`) for every painted
+    ping before quitting; do not reintroduce a fixed sleep.
   - `.golden.new` (pending review) and `*.golden.meta` (golden metadata) are
     artifacts, not fixtures; never commit them.
 - **Last feature commit:** `1bf4e6c` (`chore(vendor): bump charmbracelet/x to
@@ -127,7 +121,7 @@ Keep this block accurate after every feature: the next session reads it first
       `TestWaitFinishedWithTimeoutFn` (`spec/teatest_spec.cr`)
 - [x] Make `TestApp` pass without pending snapshots
 - [x] Make `TestAppSendToOtherProgram` pass without pending snapshots
-      (50ms settle before quit keeps both programs past a renderer tick)
+      (currently a deterministic `wait_for_output` on the painted pings)
 
 ## Phase 3 — Snapshot workflow
 
@@ -154,14 +148,15 @@ Keep this block accurate after every feature: the next session reads it first
 
 - [x] Make `spec/send_spec.cr` independent of the capability-query flush
       boundary: keep both programs alive 50ms past a renderer tick before
-      quitting ([lib_issues/bubbletea.5.md](../lib_issues/bubbletea.5.md))
+      quitting ([lib_issues/bubbletea.5.md](../lib_issues/bubbletea.5.md));
+      superseded by the deterministic `wait_for_output` below
 - [x] Pin the test-program environment so the capability query is never emitted
       and the byte stream no longer depends on the host terminal; refresh the
       goldens against the resolved `bubbletea` `v2.0.8` tag
 - [x] Verify Go/Crystal determinism under five environments (each side
       byte-identical; remaining differences are renderer-only)
-- [ ] Remove the settle: keeps the renderer tick that paints the ping frames, so
-      it stays until the port has a deterministic first-frame primitive
+- [x] Remove the settle: `TestModel#wait_for_output` polls the captured buffer
+      without consuming it, so the spec quits only after every ping is painted
 
 ## Continuous integration (2026-11-25)
 
@@ -201,6 +196,21 @@ inside `new_test_model`, so captures are environment-independent.
   `CLAUDE.md` now carry the new revision.
 - `git` reported `non-monotonic index .../._pack-*.idx` on the submodule pack
   until `find .git -name '._*' -delete` (the documented external-volume fix).
+
+## Deterministic `send_spec` (2026-11-28)
+
+The spec used to sleep 50ms so both programs reached a renderer tick before
+quitting. It now waits on the captured buffer instead:
+
+- `TestModel#output_snapshot` returns the bytes written so far without
+  consuming them (`SafeReadWriter#snapshot` copies under the lock).
+- `TestModel#wait_for_output(condition, duration, check_interval)` polls that
+  snapshot and raises `WaitForOutput: condition not met after <duration>` on
+  timeout, mirroring `Teatest.wait_for`.
+- `spec/send_spec.cr` waits until both captures contain every ping (`from m2`
+  four times on m1, `from m1` twice on m2) and then quits. The accepted golden
+  needed no change; it already captured the fully painted frames.
+- The fixed sleep is gone, so the spec is timing-independent and faster.
 
 ## Dependency policy decision (2026-11-24)
 
@@ -272,6 +282,7 @@ Completed migration (one reviewed change):
   upstream (`bubbletea v2.0.0-rc.1`) has no such query, and emitting it made the
   byte stream depend on renderer scheduling. Override with
   `with_program_options` when a test needs real environment values.
-- `spec/send_spec.cr` sleeps 50ms after the pings and before the quit keys so
-  both programs reach a renderer tick and the ping frames are painted into the
-  capture ([lib_issues/bubbletea.5.md](../lib_issues/bubbletea.5.md)).
+- `spec/send_spec.cr` waits for every painted ping via
+  `TestModel#wait_for_output` instead of sleeping, so the capture is
+  deterministic without a fixed interval
+  ([lib_issues/bubbletea.5.md](../lib_issues/bubbletea.5.md)).

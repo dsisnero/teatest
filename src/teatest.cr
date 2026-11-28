@@ -96,7 +96,8 @@ module Teatest
     Exception.new("WaitFor: condition not met after #{format_duration(wf.duration)}. Last output:\n#{buffer}")
   end
 
-  private def self.format_duration(duration : Time::Span) : String
+  # FormatDuration renders a span the way WaitFor reports it (e.g. `1ms`, `1s`).
+  def self.format_duration(duration : Time::Span) : String
     ms = duration.total_milliseconds
     return "#{ms.to_i}ms" if ms < 1000
 
@@ -186,6 +187,28 @@ module Teatest
     # Output returns the program's current output io.Reader.
     def output : IO
       @out
+    end
+
+    # OutputSnapshot returns the bytes captured so far without consuming them.
+    # Crystal-only extension: `output` is a reader, so polling it with
+    # `wait_for` would discard what `final_output` needs.
+    def output_snapshot : Bytes
+      @out.snapshot
+    end
+
+    # WaitForOutput waits until the captured output satisfies the condition
+    # without consuming the stream. Raises on timeout with the same message
+    # shape as `Teatest.wait_for`.
+    def wait_for_output(condition : Bytes -> Bool, duration : Time::Span = 1.second, check_interval : Time::Span = 10.milliseconds) : Nil
+      start = Time.instant
+      loop do
+        return if condition.call(@out.snapshot)
+
+        if (Time.instant - start) > duration
+          raise "WaitForOutput: condition not met after #{Teatest.format_duration(duration)}. Last output:\n#{String.new(@out.snapshot)}"
+        end
+        sleep check_interval
+      end
     end
 
     # Send sends messages to the underlying program.
@@ -361,6 +384,11 @@ module Teatest
 
     def write(slice : Bytes) : Nil
       @lock.synchronize { @rw.write(slice) }
+    end
+
+    # Snapshot returns the bytes written so far without consuming them.
+    def snapshot : Bytes
+      @lock.synchronize { @rw.to_slice.dup }
     end
 
     def flush : Nil

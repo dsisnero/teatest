@@ -77,6 +77,7 @@ tm.quit
 - **Golden file testing**: Compare output with expected golden files
 - **Snapshot management**: Review and manage pending golden snapshots
 - **Async testing**: Wait for specific output patterns
+- **Non-consuming waits**: Wait for output without draining the capture
 - **Bubble Tea integration**: Test Bubble Tea applications
 - **Go parity**: Behavior matches upstream Go `x/exp/teatest/v2`
 - **ANSI handling**: Proper terminal escape sequence support

@@ -81,6 +81,12 @@ status: [plans/inventory/go_port_inventory.tsv](plans/inventory/go_port_inventor
    `review!` still prints them for humans, and `test_and_review!` raises when
    the spec command fails rather than returning an error sentinel.
 
+5. **Non-consuming output waits**: `TestModel#output_snapshot` and
+   `TestModel#wait_for_output` are Crystal-only. Go's `teatest` waits by reading
+   `Output()`, which discards bytes another assertion may need; the port can
+   poll the captured buffer instead, so `spec/send_spec.cr` waits for the painted
+   ping frames before quitting instead of sleeping a fixed interval.
+
 ## Policy
 
 When behavior questions arise, treat `vendor/x/exp/teatest/v2` as canonical.

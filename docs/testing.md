@@ -85,6 +85,22 @@ gitignored and must be accepted or rejected (see the snapshot workflow in
 [resuming.md](resuming.md)) rather than committed. Use `Golden.accept_all!` or
 `Golden.reject_all!` to manage pending snapshots.
 
+## Waiting Without Consuming Output
+
+`Teatest.wait_for(io, condition)` reads through the stream, so the bytes it
+consumes are gone for a later `final_output`. When a spec needs to wait and then
+compare the whole capture, poll the model instead:
+
+```crystal
+tm.wait_for_output(->(b : Bytes) { String.new(b).includes?("done") }, 2.seconds)
+tm.output_snapshot # Bytes captured so far, without consuming them
+```
+
+`wait_for_output` raises with `WaitForOutput: condition not met after <duration>`
+on timeout, mirroring `wait_for`. Both are Crystal-only extensions (Go only
+exposes the reader), and `spec/send_spec.cr` uses them instead of sleeping a
+fixed interval before quitting.
+
 ## Parity Checks
 
 `make inventory` validates the parity ledger against the pinned vendor tree.

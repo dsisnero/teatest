@@ -73,6 +73,35 @@ describe Teatest do
     end
   end
 
+  describe "TestModel#wait_for_output" do
+    it "waits for captured output without consuming it" do
+      tm = Teatest.new_test_model(M.new("hello"))
+      begin
+        tm.wait_for_output(->(b : Bytes) { String.new(b).includes?("hello") }, 1.second)
+        String.new(tm.output_snapshot).should contain "hello"
+        tm.quit
+
+        output = IO::Memory.new
+        IO.copy(tm.final_output, output)
+        String.new(output.to_slice).should contain "hello"
+      ensure
+        tm.quit
+      end
+    end
+
+    it "raises when the condition never matches" do
+      tm = Teatest.new_test_model(M.new("hello"))
+      begin
+        error = expect_raises(Exception) do
+          tm.wait_for_output(->(_b : Bytes) { false }, 10.milliseconds)
+        end
+        error.message.to_s.should contain "WaitForOutput: condition not met after 10ms"
+      ensure
+        tm.quit
+      end
+    end
+  end
+
   describe "golden wrappers" do
     describe "show_snapshot" do
       it "returns nil for missing snapshot" do

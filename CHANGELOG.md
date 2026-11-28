@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- Added `TestModel#wait_for_output` and `TestModel#output_snapshot` so specs can
+  wait for captured output without consuming the stream; `spec/send_spec.cr`
+  now uses them instead of a fixed 50ms sleep.
 - Added `.github/workflows/ci.yml` running `make format`, `make lint`,
   `make test`, and the parity preflight plus `make inventory` on push and pull
   requests.
